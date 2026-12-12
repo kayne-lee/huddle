@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huddle: run Claude agents with your whole team</title>
+<meta name="description" content="Huddle is a shared workspace for agent tasks. Assign a task, a Claude agent runs it, and your org watches the run, steers it while it works and approves the draft together.">
+<meta name="theme-color" content="#2b3ff0">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Huddle: run Claude agents with your whole team">
+<meta property="og:description" content="Assign a task to a Claude agent, watch the run with your org, steer it while it works, and approve the draft together.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div class="band blue hero-band">
+  <header class="wrap top">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="12" r="6.5"/><circle cx="21" cy="12" r="6.5"/><circle cx="16" cy="20.5" r="6.5"/></svg>
+      Huddle
+    </a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#permissions">Permissions</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#roadmap">Roadmap</a>
+    </nav>
+    <a class="btn btn-white small" href="https://github.com/kayne-lee/huddle">GitHub</a>
+  </header>
+
+  <section class="wrap hero">
+    <h1>Run Claude agents with your whole team.</h1>
+    <div class="hero-sub">
+      <p>Assign a task and a Claude agent runs it. Everyone in your org watches the run stream in and can steer the agent while it works. Then the team edits the draft together and one person approves it.</p>
+      <p class="actions">
+        <a class="btn btn-white" href="#run">Run it locally</a>
+        <a class="btn btn-line" href="https://github.com/kayne-lee/huddle">View on GitHub</a>
+      </p>
+    </div>
+  </section>
+</div>
+
+<div class="wrap stage">
+  <figure class="demo">
+    <div class="app" aria-hidden="true">
+      <div class="app-header"><span>Huddle</span><span class="app-muted">Ana Moreno</span></div>
+      <div class="app-page">
+        <span class="app-muted">Back to board</span>
+        <div class="app-title">
+          <h3>Write a rollout plan for the billing migration</h3>
+          <span class="badge" id="badge" data-status="queued">queued</span>
+        </div>
+        <p class="app-muted">Assigned by Ana Moreno</p>
+        <div class="app-cols">
+          <div>
+            <h4>Run</h4>
+            <div class="box">Plan how we move invoices from the old ledger to the new one. Keep it to one page.</div>
+            <ol class="events" id="events"></ol>
+            <div class="steer" id="steer">
+              <span class="input">Steer the agent, e.g. keep it under 200 words</span>
+              <span class="app-btn">Send</span>
+            </div>
+          </div>
+          <div class="draft" id="draft" hidden>
+            <div class="draft-head"><h4>Draft</h4><span class="app-muted" id="edited">Written by the agent · Saved</span></div>
+            <div class="textarea" id="draft-text"></div>
+            <span class="app-btn" id="approve">Approve</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption>
+      <span>The task page replaying an example run.</span>
+      <button type="button" id="replay">Replay</button>
+    </figcaption>
+  </figure>
+</div>
+
+<main>
+  <section class="wrap sec" id="how">
+    <div class="sec-head">
+      <h2>One task, the whole team in the loop</h2>
+      <p>A task moves from queued to running to review to approved, or to failed if the run errors. Everyone who can see the task sees each step as it happens.</p>
+    </div>
+    <div class="steps">
+      <article class="step">
+        <div class="frag">
+          <div class="f-field">Summarize last week's support tickets</div>
+          <div class="f-field f-area">Group them by product area and flag anything still open.</div>
+          <div class="f-row">
+            <span class="f-select">Visible to the org</span>
+            <span class="app-btn">Assign to agent</span>
+          </div>
+        </div>
+        <div class="step-text">
+          <span class="state">queued</span>
+          <h3>Assign</h3>
+          <p>An admin or member writes the task and picks who can see it: the whole org, or only them and the admins.</p>
+        </div>
+      </article>
+      <article class="step">
+        <div class="frag">
+          <div class="ev-status">Status: running</div>
+          <div class="ev-tool">search_approved_tasks({"query":"support"})</div>
+          <div class="ev-result">search_approved_tasks returned</div>
+          <div class="ev-text">Last week's summary grouped tickets by product area. I'll use the same sections.</div>
+        </div>
+        <div class="step-text">
+          <span class="state">running</span>
+          <h3>Watch</h3>
+          <p>The agent's text, tool calls and results stream to everyone who has the task open, viewers included.</p>
+        </div>
+      </article>
+      <article class="step">
+        <div class="frag">
+          <div class="ev-steer"><span>Sam Kim: </span>Call out the refund bug separately.</div>
+          <div class="ev-steer"><span>Jo Reyes: </span>Skip the spam tickets.</div>
+          <div class="steer"><span class="input">Steer the agent</span><span class="app-btn">Send</span></div>
+        </div>
+        <div class="step-text">
+          <span class="state">running</span>
+          <h3>Steer</h3>
+          <p>Send the agent a message mid-run. It reads it on its next turn, with your name on it.</p>
+        </div>
+      </article>
+      <article class="step">
+        <div class="frag">
+          <div class="draft-head"><h4>Draft</h4><span class="app-muted">Last edited by Jo Reyes · Saved</span></div>
+          <div class="textarea small">Billing: 41 tickets, 12 about the refund bug…</div>
+          <span class="app-btn">Approve</span>
+        </div>
+        <div class="step-text">
+          <span class="state">review → approved</span>
+          <h3>Approve</h3>
+          <p>The team edits the draft, it saves as they type, and one person approves it.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap sec spotlights">
+    <div class="spot">
+      <div>
+        <h2>Two people, one draft</h2>
+        <p>Every save carries the draft version it started from. If a teammate saved first, your save is rejected instead of overwriting theirs, and the editor tells you whose change came in.</p>
+      </div>
+      <div class="frag big">
+        <div class="draft-head"><h4>Draft</h4><span class="app-muted">Last edited by Jo Reyes · Unsaved</span></div>
+        <div class="conflict"><span>Jo Reyes changed the draft while you were editing.</span><span class="app-btn line">Load their version</span></div>
+        <div class="textarea">1. Dual-write invoices to both ledgers for one week behind a flag.
+2. Backfill closed invoices from the last 24 months.
+3. Move reads over one region at a time, starting with APAC.</div>
+      </div>
+    </div>
+    <div class="spot">
+      <div>
+        <h2>Work the team already approved</h2>
+        <p>The agent can search the org's approved tasks and build on them. It acts with the permissions of whoever created the task, so it only finds work that person is allowed to see.</p>
+      </div>
+      <div class="frag big">
+        <div class="ev-tool">search_approved_tasks({"query":"migration"})</div>
+        <div class="ev-result">search_approved_tasks returned</div>
+        <pre class="result">## Ledger v1 cutover
+
+1. Dual-write for a week behind a flag…
+
+---
+
+## Split the invoices table
+
+Run the backfill in batches of 10,000…</pre>
+        <div class="ev-text">The ledger cutover used a week of dual writes. I'll follow the same order.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="permissions">
+    <div class="sec-head">
+      <h2>Roles decide who can do what</h2>
+      <p>A private task is visible to its creator and the org's admins. Anyone else who asks for it gets the same not-found error as for a task that does not exist, and their live stream skips its events.</p>
+    </div>
+    <table class="matrix">
+      <thead>
+        <tr><th></th><th>Admin</th><th>Member</th><th>Viewer</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>Watch runs on org tasks</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+        <tr><th>Create tasks</th><td class="y">Yes</td><td class="y">Yes</td><td>No</td></tr>
+        <tr><th>Steer, edit drafts and approve</th><td class="y">Yes</td><td class="y">Yes</td><td>No</td></tr>
+        <tr><th>See other people's private tasks</th><td class="y">Yes</td><td>No</td><td>No</td></tr>
+        <tr><th>Manage members</th><td class="y">Yes</td><td>No</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<section class="band navy" id="architecture">
+  <div class="wrap sec">
+    <div class="sec-head">
+      <h2>Postgres carries every event</h2>
+      <p>Each step of a run is written to Postgres and announced with <code>NOTIFY</code>. Every server instance listens and passes the event to its connected browsers. The event carries the task's visibility, so each stream drops what its user may not see without querying the database again.</p>
+    </div>
+
+    <fieldset class="flow-toggle">
+      <legend>Event to send</legend>
+      <button type="button" class="on" data-vis="org" aria-pressed="true">Event on an org task</button>
+      <button type="button" data-vis="private" aria-pressed="false">Event on Sam's private task</button>
+    </fieldset>
+
+    <div class="flow" id="flow" data-vis="org">
+      <div class="node">
+        <b>Agent loop</b>
+        <span>recordEvent()</span>
+      </div>
+      <div class="pipe" aria-hidden="true"></div>
+      <div class="node">
+        <b>Postgres</b>
+        <span>INSERT + NOTIFY huddle_events</span>
+      </div>
+      <div class="pipe" aria-hidden="true"></div>
+      <div class="node">
+        <b>Each server instance</b>
+        <span>LISTEN, then fan out by org</span>
+      </div>
+      <div class="pipe" aria-hidden="true"></div>
+      <ul class="browsers">
+        <li data-gets="org private"><b>Ana Moreno</b><span>admin</span><em>Receives the event</em></li>
+        <li data-gets="org private"><b>Sam Kim</b><span>member, creator</span><em>Receives the event</em></li>
+        <li data-gets="org"><b>Jo Reyes</b><span>member</span><em>Receives the event</em></li>
+        <li data-gets="org"><b>Lee Tran</b><span>viewer</span><em>Receives the event</em></li>
+      </ul>
+    </div>
+
+    <div class="facts">
+      <div><h3>150 ms batches</h3><p>Model text is buffered and flushed every 150 ms, and only to people who have that task open.</p></div>
+      <div><h3>One stream per org</h3><p>tRPC over server-sent events. A task page loads its stored events and refetches when the stream reports a change. Model text arrives over the stream itself.</p></div>
+      <div><h3>Claude Opus 5.5</h3><p>A streaming tool-use loop with two tools, <code>fetch_url</code> and <code>search_approved_tasks</code>. Every step is stored.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec" id="roadmap">
+  <div class="sec-head">
+    <h2>Where it stands</h2>
+    <p>Five of nine milestones are done.</p>
+  </div>
+  <div class="track" aria-hidden="true">
+    <span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span><span></span><span></span><span></span><span></span>
+  </div>
+  <ol class="miles">
+    <li class="done"><b>Orgs, roles and the task board</b><span>GitHub and dev login, create and join orgs, private tasks</span></li>
+    <li class="done"><b>Agent runner</b><span>Streaming tool use, every step stored as a run event</span></li>
+    <li class="done"><b>Live updates</b><span>SSE subscriptions on LISTEN/NOTIFY, filtered per user</span></li>
+    <li class="done"><b>Steering</b><span>Messages to the agent while it runs</span></li>
+    <li class="done"><b>Shared review</b><span>Autosaved drafts, version checks, conflicts, approval</span></li>
+    <li><b>Presence</b><span>Who is viewing a task and who is typing</span></li>
+    <li><b>Concurrent editing</b><span>A Yjs document so two people can type at once</span></li>
+    <li><b>Durable runs</b><span>A job queue so a restart does not strand runs, and re-runs</span></li>
+    <li><b>Deploy</b><span>Hosted with managed Postgres</span></li>
+  </ol>
+</section>
+
+<section class="band blue" id="run">
+  <div class="wrap sec run">
+    <div>
+      <h2>Run it locally</h2>
+      <p>You need Node 20 or later, Docker and an Anthropic API key.</p>
+      <p>In development the sign-in page has a dev login that takes any name. Sign in as two people in two browser profiles. One creates an org, the other joins with the code on the board, and you can start a task in one window and steer it from the other.</p>
+    </div>
+    <div class="term">
+      <div class="term-top"><span>Terminal</span><button type="button" id="copy">Copy</button></div>
+<pre id="cmds">git clone https://github.com/kayne-lee/huddle && cd huddle
+npm install
+cp .env.example .env    # then set ANTHROPIC_API_KEY
+docker run -d --name huddle-postgres \
+  -e POSTGRES_PASSWORD=password -e POSTGRES_DB=huddle \
+  -p 5432:5432 postgres:17
+npm run db:push
+npm run dev             # http://localhost:3000</pre>
+    </div>
+  </div>
+  <footer class="wrap foot">
+    <span>Huddle</span>
+    <a href="https://github.com/kayne-lee/huddle">github.com/kayne-lee/huddle</a>
+  </footer>
+</section>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
