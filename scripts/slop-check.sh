@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-files=$(git ls-files --cached --others --exclude-standard -- 'src' 'scripts' '*.md' | grep -v -e '^CLAUDE.md$' -e '^\.claude/' -e '^scripts/slop-check.sh$')
+files=$(git ls-files --cached --others --exclude-standard -- 'src' 'scripts' 'site/index.html' 'site/src' '*.md' | grep -v -e '^CLAUDE.md$' -e '^\.claude/' -e '^scripts/slop-check.sh$')
 code=$(printf '%s\n' "$files" | grep -E '\.(ts|tsx|js|mjs)$')
 fail=0
 
