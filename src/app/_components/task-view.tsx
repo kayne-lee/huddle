@@ -14,12 +14,14 @@ const AUTOSAVE_MS = 800;
 
 export function TaskView({ orgId, taskId }: { orgId: string; taskId: string }) {
   const utils = api.useUtils();
-  const task = api.task.get.useQuery({ taskId });
+  const task = api.task.get.useQuery({ taskId }, { staleTime: 0 });
   const [live, setLive] = useState("");
 
   api.task.events.useSubscription(
     { orgId, taskId },
     {
+      // A subscription only carries future events, so refetch on connect and reconnect.
+      onStarted: () => void utils.task.get.invalidate({ taskId }),
       onData: (event) => {
         if (event.taskId !== taskId) return;
         if (event.kind === "delta") {
@@ -49,7 +51,12 @@ export function TaskView({ orgId, taskId }: { orgId: string; taskId: string }) {
           <StatusBadge status={t.status} />
           {t.visibility === "private" ? <span className="text-xs text-stone-500">private</span> : null}
         </div>
-        <p className="text-sm text-stone-500">Assigned by {t.createdByName}</p>
+        <p className="text-sm text-stone-500">
+          Assigned by {t.createdByName}
+          {t.status === "approved" && t.approvedByName
+            ? ` · Approved by ${t.approvedByName}${t.approvedVersion != null ? ` · v${t.approvedVersion}` : ""}`
+            : null}
+        </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -65,6 +72,7 @@ export function TaskView({ orgId, taskId }: { orgId: string; taskId: string }) {
             ) : null}
           </ol>
           {active && t.canContribute ? <SteerForm taskId={taskId} /> : null}
+          {t.status === "failed" && t.canContribute ? <RetryButton taskId={taskId} /> : null}
         </section>
 
         {t.status === "review" || t.status === "approved" ? <DraftEditor key={t.id} task={t} /> : null}
@@ -117,24 +125,47 @@ function SteerForm({ taskId }: { taskId: string }) {
   const [text, setText] = useState("");
   const steer = api.task.steer.useMutation({ onSuccess: () => setText("") });
   return (
-    <form
-      className="flex gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        steer.mutate({ taskId, text });
-      }}
-    >
-      <input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Steer the agent, e.g. keep it under 200 words"
-        aria-label="Steering message"
-        className="flex-1 rounded border border-stone-300 bg-white px-3 py-2 text-sm"
-      />
-      <button type="submit" disabled={!text.trim() || steer.isPending} className="btn-primary">
-        Send
+    <div className="space-y-1">
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          steer.mutate({ taskId, text });
+        }}
+      >
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Steer the agent, e.g. keep it under 200 words"
+          aria-label="Steering message"
+          className="flex-1 rounded border border-stone-300 bg-white px-3 py-2 text-sm"
+        />
+        <button type="submit" disabled={!text.trim() || steer.isPending} className="btn-primary">
+          Send
+        </button>
+      </form>
+      {steer.error ? <p className="text-sm text-red-700">{steer.error.message}</p> : null}
+    </div>
+  );
+}
+
+function RetryButton({ taskId }: { taskId: string }) {
+  const utils = api.useUtils();
+  const retry = api.task.retry.useMutation({
+    onSuccess: () => utils.task.get.invalidate({ taskId }),
+  });
+  return (
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        disabled={retry.isPending}
+        onClick={() => retry.mutate({ taskId })}
+        className="btn-secondary"
+      >
+        Retry run
       </button>
-    </form>
+      {retry.error ? <span className="text-sm text-red-700">{retry.error.message}</span> : null}
+    </div>
   );
 }
 
@@ -202,7 +233,7 @@ function DraftEditor({ task }: { task: Task }) {
   };
 
   const editedBy = task.draftEditedByName ? `Last edited by ${task.draftEditedByName}` : "Written by the agent";
-  const saveState = save.isPending ? "Saving..." : dirty ? "Unsaved" : "Saved";
+  const saveState = conflict ? "Conflict" : save.isPending ? "Saving..." : dirty ? "Unsaved" : "Saved";
 
   return (
     <section className="space-y-3">

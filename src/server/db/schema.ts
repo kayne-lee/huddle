@@ -153,6 +153,8 @@ export const tasks = createTable(
     draftVersion: d.integer().notNull().default(0),
     draftEditedById: d.varchar({ length: 255 }).references(() => users.id),
     approvedById: d.varchar({ length: 255 }).references(() => users.id),
+    // The version the approver signed. draftVersion can never move past it while approved.
+    approvedVersion: d.integer(),
     createdAt: d.timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: d
       .timestamp({ withTimezone: true })

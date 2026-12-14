@@ -3,7 +3,6 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { canContribute, canCreateTask, canSeeTask } from "~/server/access";
-import { runTask } from "~/server/agent/runner";
 import { requireRole, requireVisibleTask } from "~/server/api/membership";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { runEvents, tasks, visibilityEnum } from "~/server/db/schema";
@@ -39,7 +38,12 @@ export const taskRouter = createTRPCRouter({
       orderBy: asc(runEvents.id),
     });
     const people = await ctx.db.query.users.findMany({
-      where: (u, { inArray }) => inArray(u.id, [task.createdById, task.draftEditedById ?? task.createdById]),
+      where: (u, { inArray }) =>
+        inArray(u.id, [
+          task.createdById,
+          task.draftEditedById ?? task.createdById,
+          task.approvedById ?? task.createdById,
+        ]),
       columns: { id: true, name: true },
     });
     const nameOf = (id: string | null) => people.find((p) => p.id === id)?.name ?? null;
@@ -47,6 +51,7 @@ export const taskRouter = createTRPCRouter({
       ...task,
       createdByName: nameOf(task.createdById),
       draftEditedByName: nameOf(task.draftEditedById),
+      approvedByName: nameOf(task.approvedById),
       canContribute: canContribute(role, userId, task),
       events: events.map((e) => ({
         id: e.id,
@@ -77,10 +82,23 @@ export const taskRouter = createTRPCRouter({
         .returning();
       if (!task) throw new Error("insert returned no row");
       await publishTaskChanged(task);
-      // Runs in this server process; a restart mid-run leaves the task in "running".
-      void runTask(task.id);
       return { id: task.id };
     }),
+
+  retry: protectedProcedure.input(z.object({ taskId: z.string() })).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    const { task, role } = await requireVisibleTask(input.taskId, userId);
+    if (!canContribute(role, userId, task)) throw new TRPCError({ code: "FORBIDDEN" });
+    const [updated] = await ctx.db
+      .update(tasks)
+      .set({ status: "queued", draft: "" })
+      .where(and(eq(tasks.id, task.id), eq(tasks.status, "failed")))
+      .returning({ id: tasks.id });
+    if (!updated) throw new TRPCError({ code: "BAD_REQUEST", message: "Only failed tasks can be retried" });
+    await recordEvent(task, "status", { status: "queued" }, userId);
+    await publishTaskChanged(task);
+    return { id: task.id };
+  }),
 
   steer: protectedProcedure
     .input(z.object({ taskId: z.string(), text: z.string().trim().min(1).max(4000) }))
@@ -128,13 +146,13 @@ export const taskRouter = createTRPCRouter({
 
       const [updated] = await ctx.db
         .update(tasks)
-        .set({ status: "approved", approvedById: userId })
+        .set({ status: "approved", approvedById: userId, approvedVersion: input.baseVersion })
         .where(and(eq(tasks.id, task.id), eq(tasks.status, "review"), eq(tasks.draftVersion, input.baseVersion)))
         .returning({ id: tasks.id });
       if (!updated) {
         throw new TRPCError({ code: "CONFLICT", message: "The draft changed or was already approved." });
       }
-      await recordEvent(task, "status", { status: "approved" }, userId);
+      await recordEvent(task, "status", { status: "approved", version: input.baseVersion }, userId);
       await publishTaskChanged(task);
     }),
 

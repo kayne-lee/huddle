@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { StatusBadge } from "~/app/_components/status-badge";
@@ -18,11 +19,13 @@ const columns: { title: string; statuses: TaskStatus[] }[] = [
 
 export function Board({ org }: { org: Org }) {
   const utils = api.useUtils();
-  const tasks = api.task.list.useQuery({ orgId: org.id });
+  const tasks = api.task.list.useQuery({ orgId: org.id }, { staleTime: 0 });
 
   api.task.events.useSubscription(
     { orgId: org.id },
     {
+      // A subscription only carries future events, so refetch on connect and reconnect.
+      onStarted: () => void utils.task.list.invalidate({ orgId: org.id }),
       onData: (event) => {
         if (event.kind === "task") void utils.task.list.invalidate({ orgId: org.id });
       },
@@ -39,33 +42,37 @@ export function Board({ org }: { org: Org }) {
       {org.role !== "viewer" ? <NewTaskForm orgId={org.id} /> : null}
 
       <div className="grid gap-4 md:grid-cols-4">
-        {columns.map((col) => {
-          const items = tasks.data?.filter((t) => col.statuses.includes(t.status)) ?? [];
-          return (
-            <section key={col.title} className="space-y-2">
-              <h2 className="text-xs font-medium uppercase tracking-wide text-stone-500">
-                {col.title} <span className="text-stone-400">{items.length}</span>
-              </h2>
-              <ul className="space-y-2">
-                {items.map((t) => (
-                  <li key={t.id}>
-                    <Link
-                      href={`/org/${org.id}/task/${t.id}`}
-                      className="block space-y-1 rounded border border-stone-200 bg-white p-3 hover:border-stone-400"
-                    >
-                      <div className="text-sm font-medium">{t.title}</div>
-                      <div className="flex items-center gap-2 text-xs text-stone-500">
-                        <StatusBadge status={t.status} />
-                        {t.visibility === "private" ? <span>private</span> : null}
-                        <span className="ml-auto">{t.createdBy.name}</span>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+        {tasks.data === undefined ? (
+          <p className="text-sm text-stone-500">Loading tasks...</p>
+        ) : (
+          columns.map((col) => {
+            const items = tasks.data.filter((t) => col.statuses.includes(t.status));
+            return (
+              <section key={col.title} className="space-y-2">
+                <h2 className="text-xs font-medium uppercase tracking-wide text-stone-500">
+                  {col.title} <span className="text-stone-400">{items.length}</span>
+                </h2>
+                <ul className="space-y-2">
+                  {items.map((t) => (
+                    <li key={t.id}>
+                      <Link
+                        href={`/org/${org.id}/task/${t.id}`}
+                        className="block space-y-1 rounded border border-stone-200 bg-white p-3 hover:border-stone-400"
+                      >
+                        <div className="text-sm font-medium">{t.title}</div>
+                        <div className="flex items-center gap-2 text-xs text-stone-500">
+                          <StatusBadge status={t.status} />
+                          {t.visibility === "private" ? <span>private</span> : null}
+                          <span className="ml-auto">{t.createdBy.name}</span>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })
+        )}
       </div>
 
       <Members org={org} />
@@ -74,13 +81,13 @@ export function Board({ org }: { org: Org }) {
 }
 
 function NewTaskForm({ orgId }: { orgId: string }) {
+  const router = useRouter();
   const [title, setTitle] = useState("");
   const [prompt, setPrompt] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("org");
   const create = api.task.create.useMutation({
-    onSuccess: () => {
-      setTitle("");
-      setPrompt("");
+    onSuccess: (task) => {
+      router.push(`/org/${orgId}/task/${task.id}`);
     },
   });
 

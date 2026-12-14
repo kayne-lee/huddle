@@ -6,7 +6,8 @@ T3 stack: Next.js App Router, tRPC v11, Drizzle + Postgres, NextAuth v5, Tailwin
 
 ## Commands
 
-- `npm run dev`: dev server on :3000
+- `npm run dev`: dev server on :3000 plus the agent worker
+- `npm run worker`: the agent worker alone, for production or a second terminal
 - `npm run check`: Biome, `tsc`, Vitest, then `scripts/slop-check.sh`. Must pass before a turn ends; the Stop hook enforces it.
 - `npm run format`: apply Biome fixes
 - `npm run db:push`: sync `src/server/db/schema.ts` to the database
@@ -18,7 +19,7 @@ T3 stack: Next.js App Router, tRPC v11, Drizzle + Postgres, NextAuth v5, Tailwin
 - `src/server/api/membership.ts`: `requireRole` and `requireVisibleTask`. Every procedure that touches an org or task goes through one of them.
 - `src/server/realtime.ts`: Postgres LISTEN/NOTIFY fan-out. Events carry the task's visibility so subscriptions filter without a query.
 - `src/server/events.ts`: `recordEvent` (persist + publish) and `publishTaskChanged`. Anything that changes a task must publish.
-- `src/server/agent/`: the agent loop (`runner.ts`) and its tools (`tools.ts`). Uses `client.beta.messages.stream` with `claude-opus-5-5`.
+- `src/server/agent/`: `runner.ts` runs a task through the OpenCode client (fetch sources, load approved work, stream, steer) and `net.ts` guards outbound URLs. `src/server/worker.ts` claims queued tasks with `SKIP LOCKED`.
 - `src/server/api/routers/`: `org` and `task` routers. `task.events` is the one subscription.
 - `src/app/_components/`: client components. `task-view.tsx` holds the live run, steering and draft editor.
 
@@ -27,6 +28,7 @@ T3 stack: Next.js App Router, tRPC v11, Drizzle + Postgres, NextAuth v5, Tailwin
 - A user who cannot see a task gets `NOT_FOUND`, never `FORBIDDEN`, so private tasks do not leak their existence. This includes the subscription: filter with `canSeeTask` before yielding.
 - Draft writes and approvals are compare-and-swap on `draftVersion`. Do not add a write path that skips the version check.
 - The agent acts with the permissions of the task's creator (`ToolContext`).
+- Tasks run in the worker, never in the web process. `task.create` and `task.retry` only queue.
 - Message history sent to the model is append-only. Steering is added to the next user turn, never by editing earlier turns.
 
 ## Writing rules

@@ -9,5 +9,6 @@ Each milestone ends with `npm run check` passing and a manual two-browser test o
 - [x] 5. Shared review: autosaved draft edits with version checks, conflict handling and approval.
 - [ ] 6. Presence: show who is viewing a task and who is typing in the draft.
 - [ ] 7. Concurrent editing: replace version-checked saves with a Yjs document so two people can type in the draft at once.
-- [ ] 8. Durable runs: move the runner out of the web process into a job queue so a restart does not strand tasks in `running`, and allow re-running a failed task.
-- [ ] 9. Deploy: Railway or Fly with managed Postgres, plus a README demo GIF and architecture diagram.
+- [x] 8. Durable runs: the web process queues tasks and a worker claims them, so a restart does not strand a run.
+- [ ] 9. Deploy: Railway or Fly with managed Postgres, plus an architecture diagram and a public demo.
+- [ ] 10. Signed artifacts: add the approval timestamp and separation of duties, and make approved work the agent's memory with provenance.

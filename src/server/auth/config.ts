@@ -45,6 +45,8 @@ if (env.NODE_ENV !== "production") {
 
 export const authConfig = {
   providers,
+  // Auth.js rejects the Host header in production without this, which breaks self-hosted deploys.
+  trustHost: true,
   adapter: DrizzleAdapter(db, {
     usersTable: users,
     accountsTable: accounts,

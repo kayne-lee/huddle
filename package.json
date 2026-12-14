@@ -9,18 +9,20 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "dev": "next dev --turbo",
+    "dev": "node scripts/dev.mjs",
     "preview": "next build && next start",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "check": "biome check . && tsc --noEmit && vitest run && ./scripts/slop-check.sh"
+    "check": "biome check . && tsc --noEmit && vitest run && ./scripts/slop-check.sh",
+    "dev:next": "next dev --turbo",
+    "worker": "node --env-file-if-exists=.env --import tsx src/server/worker.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.135.0",
     "@auth/drizzle-adapter": "^1.7.2",
+    "@opencode/client": "^2.5.1",
     "@t3-oss/env-nextjs": "^0.12.0",
     "@tanstack/react-query": "^5.69.0",
     "@trpc/client": "^11.0.0",
@@ -34,7 +36,8 @@
     "react-dom": "^19.0.0",
     "server-only": "^0.0.1",
     "superjson": "^2.2.1",
-    "zod": "^3.24.2"
+    "zod": "^3.24.2",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",
